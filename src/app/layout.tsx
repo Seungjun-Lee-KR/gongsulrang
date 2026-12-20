@@ -16,7 +16,7 @@ const SITE_URL = "https://gongsulrang.vercel.app";
 const SITE_NAME = "공슐랭";
 const SITE_TAGLINE = "법카 데이터로 찾은 서울 맛집";
 const SITE_DESCRIPTION =
-  "서울시·25개 자치구 공무원 업무추진비(법카) 결제 80만 건에서 찾아낸 식당 3,000곳. 공공 데이터를 가공해 매주 갱신합니다.";
+  "서울시 본청과 25개 자치구의 업무추진비로 찾은 식당 랭킹. 지역별, 기관별 이용 기록과 분기별 추이를 확인하세요.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -26,9 +26,7 @@ export const metadata: Metadata = {
   },
   description: SITE_DESCRIPTION,
   applicationName: SITE_NAME,
-  alternates: {
-    canonical: "/",
-  },
+
   openGraph: {
     type: "website",
     locale: "ko_KR",

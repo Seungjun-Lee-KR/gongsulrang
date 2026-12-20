@@ -52,12 +52,11 @@ export default async function DistrictTrendingPage({
             {d.name} 뜨는 집
           </h1>
           <p className="mt-3 max-w-prose text-sm text-mute">
-            {d.name} 공무원들이 {d.quarters.length}개 분기 동안 긁은{" "}
+            {d.name}청의 {d.quarters.length}개 분기{" "}
             <strong className="font-semibold text-ink">
-              법인카드 {d.stats.transactions.toLocaleString()}건
+              업무추진비 {d.stats.transactions.toLocaleString()}건
             </strong>
-            으로 본 우리 동네 식당의 움직임입니다. 리뷰는 조작할 수 있지만
-            지출 기록은 조작할 수 없습니다.
+            을 분석했습니다. 다른 지역에서 결제한 기록도 포함합니다.
           </p>
           <Link
             href={`/region/${encodeURIComponent(d.name)}`}

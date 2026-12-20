@@ -1,3 +1,4 @@
+import { restaurantsById } from "@/data/restaurants";
 import type { NextRequest } from "next/server";
 
 const REF_PATTERN = /^places\/[A-Za-z0-9_-]+\/photos\/[A-Za-z0-9_-]+$/;
@@ -34,7 +35,11 @@ async function freshRef(
 }
 
 export async function GET(req: NextRequest) {
-  const refRaw = req.nextUrl.searchParams.get("ref")?.trim() ?? "";
+  const id = req.nextUrl.searchParams.get("id");
+  const thumbnail = id ? restaurantsById.get(id)?.photos?.[0] : null;
+  if (id && !thumbnail) return new Response("unknown photo", { status: 404 });
+  const params = thumbnail ? new URL(thumbnail, req.url).searchParams : req.nextUrl.searchParams;
+  const refRaw = params.get("ref")?.trim() ?? "";
   const ref = refRaw.replace(/^\/+/, "");
   if (!ref || !REF_PATTERN.test(ref)) {
     return new Response("invalid ref", { status: 400 });

@@ -1,3 +1,4 @@
+import { restaurantPath } from "@/lib/restaurant-path";
 import type { MetadataRoute } from "next";
 import { restaurants } from "@/data/restaurants";
 import { districtMomentum } from "@/data/momentum-districts";
@@ -43,7 +44,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   }));
 
   const restaurantEntries: MetadataRoute.Sitemap = restaurants.map((r) => ({
-    url: `${BASE}/restaurant/${r.rank}`,
+    url: `${BASE}${restaurantPath(r.id)}`,
     lastModified: now,
     changeFrequency: "weekly",
     priority: 0.5,

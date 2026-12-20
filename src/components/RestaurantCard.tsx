@@ -1,3 +1,4 @@
+import { restaurantPath } from "@/lib/restaurant-path";
 import Link from "next/link";
 import type { Restaurant } from "@/types/restaurant";
 import { formatDistance } from "@/lib/distance";
@@ -43,13 +44,14 @@ export default function RestaurantCard({
     guDong,
     photos,
   } = restaurant;
-  const photo = photos?.[0];
+  const photo = restaurant.hasPhoto ? `/api/photo?id=${restaurant.id}&w=400` : photos?.[0];
   const locationLabel = guDong || region;
   const heat = maxVisits ? Math.max(6, Math.min(100, (visits / maxVisits) * 100)) : null;
 
   return (
     <Link
-      href={`/restaurant/${rank}`}
+      prefetch={false}
+      href={restaurantPath(restaurant.id)}
       className="group relative flex flex-col overflow-hidden rounded-2xl border border-line bg-elev transition hover:-translate-y-1 hover:border-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
     >
       {/* 사진 / 플레이스홀더 영역 */}

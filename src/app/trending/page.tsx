@@ -8,7 +8,7 @@ import { districtMomentum } from "@/data/momentum-districts";
 export const metadata = {
   title: "요즘 뜨는 집 · 공슐랭",
   description:
-    "서울시 본청 업무추진비 15만 건으로 찾은 분기별 식당 트렌드 — 뜨는 집, 신규 진입, 스테디셀러",
+    "서울시 본청 업무추진비로 찾은 분기별 식당 트렌드 — 뜨는 집, 신규 진입, 스테디셀러",
 };
 
 export default function TrendingPage() {
@@ -36,12 +36,11 @@ export default function TrendingPage() {
             요즘 뜨는 집
           </h1>
           <p className="mt-3 max-w-prose text-sm text-mute">
-            서울시 본청 415개 부서가 13개 분기 동안 긁은{" "}
+            서울시 본청의 {quarters.length}개 분기{" "}
             <strong className="font-semibold text-ink">
-              법인카드 {stats.transactions.toLocaleString()}건
+              업무추진비 {stats.transactions.toLocaleString()}건
             </strong>
-            을 분기별로 접어, 정적 랭킹이 보여주지 못하는 움직임을 봅니다.
-            리뷰는 조작할 수 있지만 지출 기록은 조작할 수 없습니다.
+            을 분석했습니다. 최근 비교 기간은 {recentQuarters.join(" · ")}입니다.
           </p>
         </div>
 
@@ -88,7 +87,7 @@ export default function TrendingPage() {
         />
         <Board
           title="스테디셀러"
-          how="13개 분기 전부 등장하며 변동이 가장 적은 곳 — 검증된 노포"
+          how={`${quarters.length}개 분기에 모두 등장하며 이용 횟수 변동이 적은 곳`}
           color={MOMENTUM_COLORS.steady}
           items={steady.slice(0, 10)}
           quarters={quarters}

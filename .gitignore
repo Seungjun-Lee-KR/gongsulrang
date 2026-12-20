@@ -80,3 +80,4 @@ skills-lock.json
 
 # CSV fixer 백업
 data/output/*.bak
+data/output/agency-rows.tmp.json

@@ -24,7 +24,7 @@ export default function AgencyIndex() {
             기관별 공슐랭
           </h1>
           <p className="mt-3 max-w-prose text-sm text-mute">
-            각 식당의 주요 이용 부서 기준. &ldquo;이 부서는 여기를 자주 간다&rdquo; 관점.
+            랭킹에 오른 식당에서 각 부서가 결제한 건수와 금액입니다. 같은 부서명은 하나로 집계합니다.
           </p>
         </div>
 
@@ -33,9 +33,9 @@ export default function AgencyIndex() {
             <thead className="border-b border-line bg-elev2 text-[10px] uppercase tracking-[0.12em] text-mute">
               <tr>
                 <th className="px-4 py-3 text-left font-medium">#</th>
-                <th className="px-4 py-3 text-left font-medium">주요 이용 기관</th>
+                <th className="px-4 py-3 text-left font-medium">집행 부서</th>
                 <th className="px-4 py-3 text-right font-medium">식당</th>
-                <th className="px-4 py-3 text-right font-medium">총 이용</th>
+                <th className="px-4 py-3 text-right font-medium">결제 건수</th>
                 <th className="px-4 py-3 text-right font-medium">총 금액</th>
                 <th className="px-4 py-3 text-left font-medium">대표 맛집</th>
               </tr>
@@ -51,6 +51,7 @@ export default function AgencyIndex() {
                   </td>
                   <td className="px-4 py-3">
                     <Link
+                      prefetch={false}
                       href={`/agency/${slugifyAgency(s.agency)}`}
                       className="font-semibold text-ink hover:text-accent"
                     >

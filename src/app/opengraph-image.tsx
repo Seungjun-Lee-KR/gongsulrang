@@ -96,7 +96,7 @@ export default async function Image() {
           }}
         >
           <div style={{ fontSize: 26, color: "#8a8a95" }}>
-            {`업무추진비 80만 건에서 찾은 식당 ${total}곳`}
+            {`서울시·구청 업무추진비에서 찾은 식당 ${total}곳`}
           </div>
           <div style={{ fontSize: 26, color: "#8a8a95", fontWeight: 700 }}>
             gongsulrang.vercel.app

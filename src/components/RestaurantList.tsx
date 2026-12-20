@@ -10,6 +10,7 @@ type Props = {
   restaurants: Restaurant[];
 };
 
+const PAGE_SIZE = 30;
 const ALL = "전체";
 
 type SortKey = "visits" | "totalAmount" | "avgAmount" | "deptCount" | "nearby";
@@ -27,6 +28,7 @@ export default function RestaurantList({ restaurants }: Props) {
     return [ALL, ...Array.from(set)];
   }, [restaurants]);
 
+  const [limit, setLimit] = useState(PAGE_SIZE);
   const [query, setQuery] = useState("");
   const [selectedRegion, setSelectedRegion] = useState<string>(ALL);
   const [sortKey, setSortKey] = useState<SortKey>("visits");
@@ -48,7 +50,10 @@ export default function RestaurantList({ restaurants }: Props) {
     const q = query.trim().toLowerCase();
     const filtered = restaurants.filter((r) => {
       if (selectedRegion !== ALL && r.region !== selectedRegion) return false;
-      if (q && !r.name.toLowerCase().includes(q)) return false;
+      if (q) {
+        const names = [r.name, r.ledgerName, ...(r.aliases ?? [])];
+        if (!names.some((name) => name?.toLowerCase().includes(q))) return false;
+      }
       if (sortKey === "nearby" && !distances?.has(r.rank)) return false;
       return true;
     });
@@ -64,12 +69,13 @@ export default function RestaurantList({ restaurants }: Props) {
 
   const maxVisits = useMemo(() => {
     if (items.length === 0) return 1;
-    return items[0].visits;
+    return Math.max(...items.map((r) => r.visits));
   }, [items]);
 
   const isFiltering = query.trim() !== "" || selectedRegion !== ALL;
 
   const handleNearbyClick = () => {
+    setLimit(PAGE_SIZE);
     if (userCoord) {
       setSortKey("nearby");
       return;
@@ -91,8 +97,8 @@ export default function RestaurantList({ restaurants }: Props) {
           <input
             type="search"
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="식당명 검색"
+            onChange={(e) => { setQuery(e.target.value); setLimit(PAGE_SIZE); }}
+            placeholder="식당명 또는 장부상 상호 검색" aria-label="식당명 또는 장부상 상호 검색"
             className="w-full rounded-full border border-line bg-elev py-3 pl-11 pr-4 text-sm text-ink placeholder:text-mute focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/30"
           />
         </div>
@@ -105,7 +111,7 @@ export default function RestaurantList({ restaurants }: Props) {
             <button
               key={region}
               type="button"
-              onClick={() => setSelectedRegion(region)}
+              onClick={() => { setSelectedRegion(region); setLimit(PAGE_SIZE); }}
               className={`rounded-full px-3.5 py-1.5 text-xs font-medium transition border ${
                 active
                   ? "bg-accent text-[#1a0f08] border-accent"
@@ -140,7 +146,7 @@ export default function RestaurantList({ restaurants }: Props) {
               <button
                 key={key}
                 type="button"
-                onClick={() => setSortKey(key)}
+                onClick={() => { setSortKey(key); setLimit(PAGE_SIZE); }}
                 className={`rounded-full px-3 py-1 text-xs font-medium transition border ${
                   active
                     ? "bg-accent2 text-[#14210a] border-accent2"
@@ -170,7 +176,7 @@ export default function RestaurantList({ restaurants }: Props) {
         </p>
       ) : (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {items.map((r) => (
+          {items.slice(0, limit).map((r) => (
             <RestaurantCard
               key={r.rank}
               restaurant={r}
@@ -179,6 +185,12 @@ export default function RestaurantList({ restaurants }: Props) {
             />
           ))}
         </div>
+      )}
+      {items.length > limit && (
+        <button type="button" onClick={() => setLimit((n) => n + PAGE_SIZE)}
+          className="mx-auto mt-8 block rounded-full border border-line2 bg-elev px-6 py-3 text-sm text-ink hover:border-accent">
+          식당 더보기 · {limit.toLocaleString()} / {items.length.toLocaleString()}곳
+        </button>
       )}
     </>
   );

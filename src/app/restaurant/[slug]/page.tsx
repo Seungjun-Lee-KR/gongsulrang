@@ -1,6 +1,8 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
-import { restaurants } from "@/data/restaurants";
+import { notFound, permanentRedirect } from "next/navigation";
+import legacyRanks from "@/data/legacy-ranks.json";
+import { restaurantPath } from "@/lib/restaurant-path";
+import { restaurantsById } from "@/data/restaurants";
 import { formatWon } from "@/lib/format";
 import KakaoMap from "@/components/KakaoMap";
 import SiteHeader from "@/components/SiteHeader";
@@ -9,19 +11,27 @@ import CommentSection from "@/components/CommentSection";
 import { Sparkline, mealBadge } from "@/components/MomentumBoards";
 import { getMomentumForRank } from "@/lib/momentum-link";
 
-export function generateStaticParams() {
-  return restaurants.map((r) => ({ rank: String(r.rank) }));
+// 순위 URL은 전환 시점의 식당으로 고정한다. 새로운 순위로 다시 해석하지 않는다.
+function resolveRestaurant(slug: string) {
+  if (/^[1-9]\d*$/.test(slug)) {
+    const id = legacyRanks[Number(slug) - 1];
+    if (!id) notFound();
+    permanentRedirect(restaurantPath(id));
+  }
+  const restaurant = slug.startsWith("r-") && restaurantsById.get(slug.slice(2));
+  if (!restaurant) notFound();
+  return restaurant;
 }
 
 export async function generateMetadata({
   params,
 }: {
-  params: Promise<{ rank: string }>;
+  params: Promise<{ slug: string }>;
 }) {
-  const { rank } = await params;
-  const r = restaurants.find((x) => String(x.rank) === rank);
-  if (!r) return { title: "공슐랭" };
+  const r = resolveRestaurant((await params).slug);
   return {
+    alternates: { canonical: restaurantPath(r.id) },
+    openGraph: { title: r.name, url: restaurantPath(r.id) },
     title: `${r.name} · 공슐랭 ${r.rank}위`,
     description: `${r.region} · ${r.visits.toLocaleString()}회 이용 · ${r.deptCount}개 부서`,
   };
@@ -30,11 +40,9 @@ export async function generateMetadata({
 export default async function Page({
   params,
 }: {
-  params: Promise<{ rank: string }>;
+  params: Promise<{ slug: string }>;
 }) {
-  const { rank } = await params;
-  const r = restaurants.find((x) => String(x.rank) === rank);
-  if (!r) notFound();
+  const r = resolveRestaurant((await params).slug);
 
   const momentumApps = getMomentumForRank(r.rank);
   const photos = r.photos ?? [];
@@ -45,7 +53,7 @@ export default async function Page({
     "@type": "Restaurant",
     name: r.name,
     ...(r.ledgerName ? { alternateName: r.ledgerName } : {}),
-    url: `https://gongsulrang.vercel.app/restaurant/${r.rank}`,
+    url: `https://gongsulrang.vercel.app${restaurantPath(r.id)}`,
   };
   if (r.formattedAddress || r.guDong || r.region) {
     jsonLd.address = {
@@ -53,7 +61,7 @@ export default async function Page({
       addressCountry: "KR",
       addressRegion: "서울특별시",
       addressLocality: r.guDong || r.region || undefined,
-      streetAddress: r.formattedAddress || r.address || undefined,
+      streetAddress: r.address || r.formattedAddress || undefined,
     };
   }
   if (r.lat !== undefined && r.lng !== undefined) {
@@ -187,7 +195,7 @@ export default async function Page({
           </div>
 
           <div className="flex h-56 flex-col divide-y divide-line overflow-hidden rounded-xl border border-line bg-elev">
-            {r.formattedAddress || r.googleMapsUri ? (
+            {r.address || r.formattedAddress || r.googleMapsUri ? (
               <a
                 href={r.googleMapsUri ?? "#"}
                 target="_blank"
@@ -197,7 +205,7 @@ export default async function Page({
                 <IconPin className="mt-0.5 h-4 w-4 shrink-0 text-mute group-hover:text-accent" />
                 <div className="min-w-0 flex-1">
                   <div className="truncate text-sm font-medium text-ink">
-                    {r.formattedAddress ?? "지도에서 보기"}
+                    {r.address ?? r.formattedAddress ?? "지도에서 보기"}
                   </div>
                   {r.googleMapsUri && (
                     <div className="text-[11px] text-mute group-hover:text-accent">

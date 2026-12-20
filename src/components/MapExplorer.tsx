@@ -1,5 +1,6 @@
 "use client";
 
+import { restaurantPath } from "@/lib/restaurant-path";
 import { useMemo, useState } from "react";
 import KakaoMap, { type MapMarker } from "@/components/KakaoMap";
 import type { Restaurant } from "@/types/restaurant";
@@ -39,7 +40,7 @@ export default function MapExplorer({ restaurants }: Props) {
         lat: r.lat!,
         lng: r.lng!,
         label: r.name,
-        href: `/restaurant/${r.rank}`,
+        href: restaurantPath(r.id),
       })),
     [filtered],
   );
@@ -102,7 +103,7 @@ export default function MapExplorer({ restaurants }: Props) {
                 }`}
               >
                 <a
-                  href={`/restaurant/${r.rank}`}
+                  href={restaurantPath(r.id)}
                   className="flex items-start gap-2"
                 >
                   <span className="shrink-0 rounded-md bg-elev2 px-1.5 py-0.5 font-mono text-[11px] font-semibold tabular text-mute">

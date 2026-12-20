@@ -23,7 +23,7 @@ export async function generateMetadata({
   const region = decodeURIComponent(gu);
   return {
     title: `${region} 공슐랭 · 공슐랭`,
-    description: `${region} 공무원 업무추진비 데이터로 찾은 식당 랭킹`,
+    description: `서울시·구청 업무추진비로 찾은 ${region} 소재 식당 랭킹`,
   };
 }
 

@@ -2,15 +2,8 @@
 """
 누적 랭킹의 중복 등재 병합 + 안정 식별자 부여.
 
-같은 가게가 장부 표기 변형("무교소호정"/"소호정"/"(주)소호정")으로
-랭킹에 여러 번 오른다. 16이 붙인 카카오 place id(kakaoId)가 같으면
-같은 가게이므로 병합한다 — 이름 우연 일치는 병합하지 않는다
-(카카오 앵커 없는 항목은 그대로 둔다).
-
-병합 규칙: 방문·금액은 합산(정확), 부서수는 최댓값(원장 없이 합집합
-불가 — 보수적 하한), 표시 필드는 방문 많은 쪽 기준. 병합 후
-이용횟수순으로 재랭킹한다.
-
+06 → 16 → 17 순서로 실행한다. 같은 카카오 장소 또는 구글 ID와 유사 상호로
+병합한 후 원장의 부서별 이용 건수·금액을 합산한다. 식당별 부서 수는 합집합이다.
 안정 식별자 id: kakaoId → 구글 placeId → 이름|지역|주소 해시 순.
 댓글이 이 id에 묶이므로 주간 갱신으로 순위가 바뀌어도 안 떠내려간다.
 
@@ -68,6 +61,20 @@ def _name_similar(a: str, b: str) -> bool:
     return len(A & B) / len(A | B) >= 0.5
 
 
+def department_name(raw: str) -> str:
+    """일부 구청의 부서명으로 수집된 게시물 제목에서 연월과 공개 문구를 제거한다."""
+    if not raw:
+        return "부서 미상"
+    district, _, text = raw.partition(" ")
+    if not re.fullmatch(r"[가-힣]+구", district):
+        return raw
+    text = re.sub(r"업무추진비\(([^)]+)\)", r"\1", text)
+    text = re.sub(r"(?:및\s*)?['’]?(?:20)?\d{2}\s*[년.]\s*\d{1,2}(?:~\d{1,2})?월?\.?", "", text)
+    text = re.sub(r"(?<!\d)\d{1,2}월|업무추진비|(?:집행|사용)(?:내역|실적)|\s*공개$", "", text)
+    text = " ".join(text.strip(" ~-().").split())
+    return f"{district} {text}" if text else f"{district} 부서 미상"
+
+
 def stable_id(r: dict, used: set) -> str:
     for cand in (r.get("kakaoId"), r.get("placeId")):
         if cand and cand not in used:
@@ -85,7 +92,10 @@ def merge_group(group: list[dict]) -> dict:
     base["visits"] = sum(r["visits"] for r in group)
     base["totalAmount"] = sum(r["totalAmount"] for r in group)
     base["avgAmount"] = round(base["totalAmount"] / base["visits"])
-    base["deptCount"] = max(r["deptCount"] for r in group)
+    base["_agencies"] = [row for r in group for row in r["_agencies"]]
+    base["aliases"] = sorted({name for r in group
+                              for name in [r["name"], r.get("ledgerName"), *r.get("aliases", [])]
+                              if name and name != base["name"]})
     return base
 
 
@@ -170,11 +180,53 @@ def main() -> None:
     if len(dropped) > 20:
         print(f"  [제외] … 외 {len(dropped) - 20}건")
     out.sort(key=lambda r: (-r["visits"], -r["totalAmount"], r["name"]))
-    used: set = set()
+    agency_index = defaultdict(list)
+    # 같은 건물의 여러 가게가 Google ID를 공유할 때 순위가 역전되어도
+    # 기존 댓글 키의 소유자를 바꾸지 않는다. 카카오 ID는 이미 1차 병합했다.
+    registry = ROOT / "data/output/restaurant-ids.json"
+    assigned = json.loads(registry.read_text()) if registry.exists() else {}
+    used = set(assigned.values())
+    seen = set()
     for i, r in enumerate(out, 1):
         r["rank"] = i
-        r["id"] = stable_id(r, used)
-        used.add(r["id"])
+        if r.get("kakaoId"):
+            r["id"] = r["kakaoId"]
+        else:
+            key = json.dumps([r.get("placeId"), r.get("ledgerName") or r["name"],
+                              r["region"], r.get("address")], ensure_ascii=False)
+            if key not in assigned:
+                assigned[key] = stable_id(r, used)
+                used.add(assigned[key])
+            r["id"] = assigned[key]
+        if r["id"] in seen:
+            raise ValueError(f"식당 ID 중복: {r['id']}")
+        seen.add(r["id"])
+        amounts = defaultdict(int)
+        visits = defaultdict(int)
+        for department, count, amount in r.pop("_agencies"):
+            department = department_name(department)
+            visits[department] += count
+            amounts[department] += amount
+        if sum(visits.values()) != r["visits"] or sum(amounts.values()) != r["totalAmount"]:
+            raise ValueError(f"부서별 합계 불일치: {r['name']}")
+        departments = sorted(d for d in visits if not d.endswith("부서 미상"))
+        r["deptCount"] = len(departments)
+        r.pop("topAgency", None)
+        if departments:
+            r["topAgency"] = max(departments, key=visits.get)
+        for d in sorted(visits):
+            agency_index[d].append([r["id"], visits[d], amounts[d]])
+
+        # 식당 소재지는 발행 기관과 분리한다. 원래 지역은 위 식별자 계산에만 사용한다.
+        address = r.get("address", "")
+        match = re.match(r"서울(?:특별시|시)?\s+([가-힣]+구)\s", address + " ")
+        r["region"] = match[1] if match else ("서울 외" if address and not address.startswith("서울") else "위치 미확인")
+
+    registry.write_text(json.dumps(assigned, ensure_ascii=False, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    RESTAURANTS.with_name("agency-stats.json").write_text(
+        json.dumps(agency_index, ensure_ascii=False, separators=(",", ":"), sort_keys=True) + "\n",
+        encoding="utf-8",
+    )
 
     RESTAURANTS.write_text(
         json.dumps(out, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"

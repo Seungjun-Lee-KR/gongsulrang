@@ -6,6 +6,8 @@
 - 반환: {user, date, time, place, purpose, count, amount, pay, bimok}
 """
 
+from __future__ import annotations
+
 import os as _os
 from pathlib import Path as _Path
 _os.chdir(_Path(__file__).resolve().parent.parent)
@@ -15,7 +17,6 @@ import re
 import time
 from datetime import datetime, timedelta
 
-import pdfplumber
 
 FIELDS = [
     "부서_메타", "부서명", "사용일", "사용시간", "사용장소", "식당명",
@@ -38,12 +39,10 @@ COL_KEYS = [
     ("seq",      ["연번", "순번", "번호"]),
 ]
 
-
 def _norm(s) -> str:
     if s is None:
         return ""
     return re.sub(r"\s+", "", str(s))
-
 
 def clean_cell(s) -> str:
     if s is None:
@@ -51,7 +50,6 @@ def clean_cell(s) -> str:
     s = str(s).replace("\n", " ").replace("\r", " ")
     s = re.sub(r"\s+", " ", s).strip()
     return s
-
 
 def detect_header_map(row) -> dict | None:
     """row (list of cells) → {logical_key: col_index} or None if not a header."""
@@ -77,12 +75,10 @@ def detect_header_map(row) -> dict | None:
         return None
     return mapping
 
-
 def _cell(row: list, idx: int | None) -> str:
     if idx is None or idx >= len(row) or idx < 0:
         return ""
     return clean_cell(row[idx])
-
 
 def row_to_dict(row: list, m: dict) -> dict:
     return {
@@ -99,7 +95,6 @@ def row_to_dict(row: list, m: dict) -> dict:
         "seq":      _cell(row, m.get("seq")),
     }
 
-
 def is_data_rowdict(d: dict) -> bool:
     """의미 있는 데이터 행인가 (합계/빈줄 제거)"""
     joined = " ".join(d.values())
@@ -110,7 +105,6 @@ def is_data_rowdict(d: dict) -> bool:
     # 적어도 장소나 금액 중 하나는 있어야
     return bool(d["place"]) or bool(d["amount"])
 
-
 def parse_amount(s) -> int:
     s = clean_cell(s).replace(",", "").replace("원", "").strip()
     if not s or s in ("-", "합 계", "합계"):
@@ -119,7 +113,6 @@ def parse_amount(s) -> int:
         return int(float(s))
     except ValueError:
         return 0
-
 
 def parse_date_text(s: str) -> tuple[str, str]:
     s = clean_cell(s)
@@ -131,7 +124,6 @@ def parse_date_text(s: str) -> tuple[str, str]:
         return f"{y}-{mo}-{d}", t
     return s, ""
 
-
 def parse_time_text(s: str) -> str:
     s = clean_cell(s).replace(" ", "")
     m = re.match(r"(\d{1,2}):(\d{2})(?::(\d{2}))?", s)
@@ -139,7 +131,6 @@ def parse_time_text(s: str) -> str:
         h, mi, se = m.group(1).zfill(2), m.group(2), m.group(3) or ""
         return f"{h}:{mi}" + (f":{se}" if se else "")
     return ""
-
 
 def excel_serial_to_date(val) -> tuple[str, str]:
     try:
@@ -154,7 +145,6 @@ def excel_serial_to_date(val) -> tuple[str, str]:
         return d.strftime("%Y-%m-%d"), d.strftime("%H:%M:%S")
     except Exception:
         return "", ""
-
 
 def resolve_datetime(d: dict, datetime_is_excel: bool = False) -> tuple[str, str]:
     date_str, time_str = "", ""
@@ -179,7 +169,6 @@ def resolve_datetime(d: dict, datetime_is_excel: bool = False) -> tuple[str, str
             time_str = t
     return date_str, time_str
 
-
 _ADDR_HINT_RE = re.compile(
     r"(?:[가-힣A-Za-z0-9]+(?:로|길))\s*\d"
     r"|[가-힣A-Za-z0-9]{2,6}동(?:\s*\d|\s|$|[,)])"
@@ -190,7 +179,6 @@ _CORP_INNER_RE = re.compile(r"^\s*[주유합재학]\s*$")
 _PAREN_RE = re.compile(r"\(\s*([^()]+?)\s*\)")
 _NOISE_RESIDUE_RE = re.compile(r"^(?:지하)?[B\d]+\s*(?:층|F|호)?\s*[,\-]?\s*$")
 _FLOOR_ONLY_RE = re.compile(r"^\s*(?:지하\s*)?\d+\s*[호층]\s*$")
-
 
 def parse_place_with_addr(raw: str) -> tuple[str, str]:
     """raw place 컬럼에서 식당명과 주소를 분리.
@@ -247,7 +235,6 @@ def parse_place_with_addr(raw: str) -> tuple[str, str]:
     addr = max(addresses, key=len) if addresses else ""
     return s, addr
 
-
 def strip_place(raw: str) -> str:
     s = clean_cell(raw)
     if not s:
@@ -259,7 +246,6 @@ def strip_place(raw: str) -> str:
     if s.count("(") > s.count(")"):
         s += ")" * (s.count("(") - s.count(")"))
     return s.rstrip(",").strip()
-
 
 def merge_wrapped_rows(rows: list[list], m: dict) -> list[list]:
     """
@@ -299,7 +285,6 @@ def merge_wrapped_rows(rows: list[list], m: dict) -> list[list]:
                 out[-1][i] = (out[-1][i] + sep + add).strip()
     return out
 
-
 def refine_header_with_data(m: dict, data_rows: list) -> dict:
     """첫 몇 개 데이터 row로 time/date 컬럼 위치 보강.
     예: 헤더가 '일시'로 병합돼 date만 잡혔는데 실제로는 date+time 분리된 경우."""
@@ -324,9 +309,9 @@ def refine_header_with_data(m: dict, data_rows: list) -> dict:
             m["time"] = next_idx
     return m
 
-
 def extract_records_from_pdf(pdf_path: str) -> list[dict]:
     collected: list[dict] = []
+    import pdfplumber
     with pdfplumber.open(pdf_path) as pdf:
         for page in pdf.pages:
             for table in page.extract_tables() or []:
@@ -348,7 +333,6 @@ def extract_records_from_pdf(pdf_path: str) -> list[dict]:
                     if is_data_rowdict(d):
                         collected.append(d)
     return collected
-
 
 def extract_records_from_xls(xls_path: str, *, excel_serial_date: bool = True) -> list[dict]:
     import xlrd
@@ -374,7 +358,6 @@ def extract_records_from_xls(xls_path: str, *, excel_serial_date: bool = True) -
             if is_data_rowdict(d):
                 collected.append(d)
     return collected
-
 
 def extract_records_from_xlsx(xlsx_path: str) -> list[dict]:
     import openpyxl
@@ -402,7 +385,6 @@ def extract_records_from_xlsx(xlsx_path: str) -> list[dict]:
                 collected.append(d)
     return collected
 
-
 def record_to_csv(rec: dict, *, district: str, dept: str, source_id: str,
                   datetime_is_excel: bool = False, address: str = "") -> dict | None:
     place = strip_place(rec["place"])
@@ -427,7 +409,6 @@ def record_to_csv(rec: dict, *, district: str, dept: str, source_id: str,
         "source_file": source_id,
     }
 
-
 class RateLimiter:
     def __init__(self, interval_sec: float):
         self.interval = interval_sec
@@ -439,7 +420,6 @@ class RateLimiter:
             time.sleep(self.interval - dt)
         self.last = time.time()
 
-
 def load_json(path: str, default=None):
     import json
     if os.path.exists(path):
@@ -449,12 +429,10 @@ def load_json(path: str, default=None):
             return default
     return default
 
-
 def save_json(path: str, obj):
     import json
     os.makedirs(os.path.dirname(path), exist_ok=True)
     json.dump(obj, open(path, "w", encoding="utf-8"), ensure_ascii=False)
-
 
 def extract_dept_from_title(title: str, district: str = "") -> str:
     t = clean_cell(title)

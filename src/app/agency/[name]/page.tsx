@@ -4,16 +4,10 @@ import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
 import RestaurantCard from "@/components/RestaurantCard";
 import {
-  getAgencySummaries,
   getRestaurantsByAgency,
   unslugifyAgency,
-  slugifyAgency,
 } from "@/lib/aggregations";
 import { formatWon } from "@/lib/format";
-
-export function generateStaticParams() {
-  return getAgencySummaries().map((s) => ({ name: slugifyAgency(s.agency) }));
-}
 
 export async function generateMetadata({
   params,
@@ -60,7 +54,7 @@ export default async function AgencyDetail({
             {agency}
           </h1>
           <p className="mt-2 text-sm text-mute">
-            이 부서가 주요 이용 기관으로 등록된 식당
+            이 부서의 결제 건수순입니다. 카드의 부서 수는 해당 식당을 이용한 전체 부서 기준입니다.
           </p>
           <div className="mt-4 flex flex-wrap items-center gap-2 text-sm">
             <span className="rounded-full border border-line2 bg-elev px-3 py-1 font-mono text-xs tabular text-mute">
@@ -76,8 +70,8 @@ export default async function AgencyDetail({
         </div>
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {list.map((r) => (
-            <RestaurantCard key={r.rank} restaurant={r} maxVisits={maxVisits} />
+          {list.map((r, i) => (
+            <RestaurantCard key={r.rank} restaurant={{ ...r, rank: i + 1 }} maxVisits={maxVisits} />
           ))}
         </div>
       </main>

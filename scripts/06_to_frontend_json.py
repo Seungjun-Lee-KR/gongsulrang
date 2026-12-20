@@ -40,7 +40,10 @@ def build_photo_urls(e: dict) -> list[str]:
     return e.get("photos") or []
 
 def main():
-    rows = list(csv.DictReader(open(SRC, encoding="utf-8-sig")))
+    with open(SRC, encoding="utf-8-sig") as f:
+        rows = list(csv.DictReader(line.replace("\x00", "") for line in f))
+    with open("data/output/agency-rows.tmp.json", encoding="utf-8") as f:
+        agencies = json.load(f)
     enrich = {}
     if os.path.exists(ENRICH):
         enrich = json.load(open(ENRICH, encoding="utf-8"))
@@ -66,6 +69,12 @@ def main():
             "avgAmount": int(r["평균금액"]),
             "deptCount": int(r["집행부서수"]),
         }
+        name, region, stats = agencies[int(r["순위"]) - 1]
+        if (name != item["name"] or region != item["region"]
+                or sum(row[1] for row in stats) != item["visits"]
+                or sum(row[2] for row in stats) != item["totalAmount"]):
+            raise ValueError(f"부서별 집계 불일치: {name}, 04와 05를 다시 실행하세요")
+        item["_agencies"] = stats
         top = r.get("주요이용기관")
         if top:
             item["topAgency"] = top

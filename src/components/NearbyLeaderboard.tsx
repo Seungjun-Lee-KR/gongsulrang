@@ -1,5 +1,6 @@
 "use client";
 
+import { restaurantPath } from "@/lib/restaurant-path";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import KakaoMap, { type MapMarker } from "@/components/KakaoMap";
@@ -129,7 +130,7 @@ export default function NearbyLeaderboard({ restaurants }: Props) {
     lat: r.lat!,
     lng: r.lng!,
     label: `${r.localRank}. ${r.name}`,
-    href: `/restaurant/${r.rank}`,
+    href: restaurantPath(r.id),
   }));
 
   const statusLabel = (() => {
@@ -293,11 +294,11 @@ function SearchForm({
 }
 
 function LeaderboardRow({ item }: { item: Ranked }) {
-  const { localRank, name, region, visits, totalAmount, distanceM, rank } = item;
+  const { localRank, name, region, visits, totalAmount, distanceM } = item;
   return (
     <li>
       <Link
-        href={`/restaurant/${rank}`}
+        href={restaurantPath(item.id)}
         className="group flex items-center gap-3 rounded-xl border border-line bg-elev px-3 py-2.5 transition hover:border-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
       >
         <span

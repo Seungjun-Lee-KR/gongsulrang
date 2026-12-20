@@ -147,6 +147,9 @@ jobs:
         # 여기서 부여되는 안정 id에 묶인다.
         run: python scripts/17_dedupe_rankings.py
 
+      - name: 식당별 결제 건수·금액과 부서별 합계 검증
+        run: node scripts/check-rankings.mjs
+
       - name: 모멘텀 랭킹 (본청 + 자치구)
         # 13이 데이터에서 분기 축을 자동 도출하므로 분기가 바뀌어도 무설정.
         # 카카오 장소 캐시(data/output/.kakao_place_cache.json)가 커밋돼 있어
@@ -159,7 +162,7 @@ jobs:
         run: |
           git config user.name "gongsulrang-bot"
           git config user.email "actions@users.noreply.github.com"
-          git add data/output src/data/restaurants.json \
+          git add data/output src/data/restaurants.json src/data/agency-stats.json \
             src/data/momentum.json src/data/momentum-districts.json
           if git diff --cached --quiet; then
             echo "변경 없음"

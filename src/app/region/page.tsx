@@ -6,7 +6,7 @@ import { formatWon } from "@/lib/format";
 
 export const metadata = {
   title: "구별 공슐랭 · 공슐랭",
-  description: "서울 22개 자치구별 공무원 맛집 랭킹",
+  description: "식당 소재지별 공무원 맛집 랭킹",
 };
 
 export default function RegionIndex() {
@@ -24,8 +24,7 @@ export default function RegionIndex() {
             구별 공슐랭
           </h1>
           <p className="mt-3 max-w-prose text-sm text-mute">
-            서울 22개 자치구(+본청) 맛집 랭킹. 클릭해서 해당 구의 TOP 식당을
-            확인하세요.
+            식당 주소를 기준으로 묶었습니다. 지역을 선택해 이용 횟수가 많은 식당을 확인하세요.
           </p>
         </div>
 

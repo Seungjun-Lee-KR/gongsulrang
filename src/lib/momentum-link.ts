@@ -137,8 +137,9 @@ districtMomentum.forEach((d) =>
 );
 
 /** 트렌딩 행 → 누적 랭킹 상세 링크용 */
-export function getRankForKakaoId(id: string): number | undefined {
-  return rankOfKakaoId.get(id);
+export function getRestaurantForKakaoId(id: string) {
+  const rank = rankOfKakaoId.get(id);
+  return rank === undefined ? undefined : restaurants[rank - 1];
 }
 
 /** 식당 상세 → 모멘텀 출연 목록 (본청·자치구 각각 최대 1건) */

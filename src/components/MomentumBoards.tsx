@@ -1,6 +1,7 @@
+import { restaurantPath } from "@/lib/restaurant-path";
 import Link from "next/link";
 import type { MomentumEntry } from "@/types/momentum";
-import { getRankForKakaoId } from "@/lib/momentum-link";
+import { getRestaurantForKakaoId } from "@/lib/momentum-link";
 
 export const MOMENTUM_COLORS = {
   rising: "var(--color-accent)",
@@ -117,8 +118,8 @@ function Row({
   color: string;
   metric: { value: string; label: string };
 }) {
-  const cumulativeRank = entry.kakao
-    ? getRankForKakaoId(entry.kakao.id)
+  const cumulative = entry.kakao
+    ? getRestaurantForKakaoId(entry.kakao.id)
     : undefined;
   return (
     <tr className="border-t border-line first:border-t-0 transition hover:bg-elev2">
@@ -167,15 +168,15 @@ function Row({
           )}{" "}
           · {entry.depts}개 부서
           {mealBadge(entry) && <> · {mealBadge(entry)}</>}
-          {cumulativeRank !== undefined && (
+          {cumulative !== undefined && (
             <>
               {" · "}
               <Link
-                href={`/restaurant/${cumulativeRank}`}
+                href={restaurantPath(cumulative.id)}
                 className="font-semibold text-accent hover:underline"
                 title="공슐랭 누적 랭킹 상세 페이지"
               >
-                누적 {cumulativeRank}위 →
+                누적 {cumulative.rank}위 →
               </Link>
             </>
           )}

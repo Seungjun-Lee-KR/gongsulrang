@@ -2,8 +2,10 @@ import NearbyLeaderboard from "@/components/NearbyLeaderboard";
 import RestaurantList from "@/components/RestaurantList";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
-import { restaurants } from "@/data/restaurants";
-import { getAgencySummaries } from "@/lib/aggregations";
+import { listings as restaurants } from "@/data/restaurants";
+import { agencyCount } from "@/lib/aggregations";
+
+export const metadata = { alternates: { canonical: "/" } };
 
 function formatBig(n: number): string {
   if (n >= 100_000_000) return `${(n / 100_000_000).toFixed(1)}억`;
@@ -14,7 +16,6 @@ function formatBig(n: number): string {
 export default function Home() {
   const totalSpend = restaurants.reduce((s, r) => s + r.totalAmount, 0);
   const totalVisits = restaurants.reduce((s, r) => s + r.visits, 0);
-  const agencyCount = getAgencySummaries().length;
 
   return (
     <div className="flex flex-1 flex-col bg-base text-ink">
@@ -35,7 +36,7 @@ export default function Home() {
             <div className="inline-flex items-center gap-2 rounded-full border border-line2 bg-elev px-3.5 py-1.5 text-xs text-mute">
               <span className="live-dot block h-1.5 w-1.5 rounded-full bg-accent2" />
               <span>
-                26개 자치구 · {restaurants.length.toLocaleString()}개 식당 ·
+                서울시 본청 · 25개 자치구 · {restaurants.length.toLocaleString()}개 식당 ·
                 매주 갱신
               </span>
             </div>
@@ -46,14 +47,14 @@ export default function Home() {
               <span className="text-gradient-accent">서울 맛집 탐방</span>
             </h1>
             <p className="mt-5 max-w-[58ch] text-base text-mute sm:text-lg">
-              서울시청·25개 구청 업무추진비 80만 건에서 찾아낸 식당 {restaurants.length.toLocaleString()}곳
+              서울시와 구청이 공개한 업무추진비를 바탕으로, 아래 식당에서 결제한 기록을 집계했습니다.
             </p>
 
             <div className="mt-10 grid grid-cols-2 gap-3 sm:grid-cols-4">
               <HeroStat label="식당 개수" value={restaurants.length.toLocaleString()} />
-              <HeroStat label="방문 횟수" value={totalVisits.toLocaleString()} />
+              <HeroStat label="결제 건수" value={totalVisits.toLocaleString()} />
               <HeroStat label="결제 금액" value={`${formatBig(totalSpend)}원`} />
-              <HeroStat label="방문 부서의 수" value={agencyCount.toLocaleString()} />
+              <HeroStat label="집행 부서명 수" value={agencyCount.toLocaleString()} />
             </div>
           </div>
         </section>
@@ -66,7 +67,7 @@ export default function Home() {
         >
           <div className="mb-8 flex items-end justify-between">
             <h2 className="text-2xl font-bold tracking-tight text-ink sm:text-3xl">
-              방문횟수 기준 TOP {restaurants.length.toLocaleString()}
+              식당 랭킹 · 전체 {restaurants.length.toLocaleString()}
             </h2>
           </div>
           <RestaurantList restaurants={restaurants} />

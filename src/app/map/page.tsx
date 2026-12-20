@@ -1,7 +1,7 @@
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
 import MapExplorer from "@/components/MapExplorer";
-import { restaurants } from "@/data/restaurants";
+import { listings as restaurants } from "@/data/restaurants";
 
 export const metadata = {
   title: "지도 · 공슐랭",
@@ -21,7 +21,7 @@ export default function MapPage() {
             지도에서 보기
           </h1>
           <p className="mt-3 max-w-prose text-sm text-mute">
-            26개 자치구 공무원 맛집을 지도 위에서 탐색하세요.
+            서울시청과 25개 구청이 이용한 식당을 지도 위에서 탐색하세요.
           </p>
         </div>
         <MapExplorer restaurants={restaurants} />

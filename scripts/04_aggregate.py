@@ -13,6 +13,7 @@ import os as _os
 from pathlib import Path as _Path
 _os.chdir(_Path(__file__).resolve().parent.parent)
 import csv
+import json
 import os
 import re
 import sys
@@ -141,6 +142,7 @@ def main():
     agg = defaultdict(lambda: {
         "count": 0, "sum": 0, "depts": set(),
         "dept_counter": defaultdict(int),
+        "dept_amount": defaultdict(int),
         "name_counter": defaultdict(int),
         "addr_counter": defaultdict(int),
     })
@@ -158,7 +160,7 @@ def main():
         file_region = FILE_TO_REGION.get(fname)
         n_file = 0
         with open(src, encoding="utf-8-sig") as f:
-            r = csv.DictReader(f)
+            r = csv.DictReader(line.replace("\x00", "") for line in f)
             for row in r:
                 total_rows += 1
                 n_file += 1
@@ -212,6 +214,7 @@ def main():
                 a["sum"] += amount
                 a["depts"].add(dept)
                 a["dept_counter"][dept] += 1
+                a["dept_amount"][dept] += amount
                 a["name_counter"][disp] += 1
                 if addr:
                     a["addr_counter"][addr] += 1
@@ -228,6 +231,7 @@ def main():
             best_addr = ""
         items.append({
             "식당명": best_name,
+            "agencies": [[d, n, v["dept_amount"][d]] for d, n in v["dept_counter"].items()],
             "주소": best_addr,
             "지역": region,
             "이용횟수": v["count"],
@@ -239,6 +243,10 @@ def main():
     items.sort(key=lambda x: (-x["이용횟수"], -x["총이용금액"]))
     for i, it in enumerate(items, 1):
         it["순위"] = i
+
+    # 05에서 좌표를 추가해도 원래 순위는 유지된다. 06에서 행 일치 여부를 검사한다.
+    with open(f"{OUT_DIR}/agency-rows.tmp.json", "w", encoding="utf-8") as f:
+        json.dump([[it["식당명"], it["지역"], it["agencies"]] for it in items], f, ensure_ascii=False)
 
     with open(OUT, "w", encoding="utf-8-sig", newline="") as f:
         w = csv.writer(f)

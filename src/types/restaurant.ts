@@ -8,6 +8,8 @@ export type Restaurant = {
   name: string;
   /** 보정 전 카드 명세서상 상호 (name과 다를 때만 존재) */
   ledgerName?: string;
+  aliases?: string[];
+  hasPhoto?: boolean;
   region: string;
   visits: number;
   totalAmount: number;
